@@ -2,6 +2,9 @@
 const express = require('express');
 const app = express();
 
+// Ne pas divulguer la stack technique (en-tête X-Powered-By: Express)
+app.disable('x-powered-by');
+
 const morgan = require('morgan');
 const fs = require('fs');
 const path = require('path');
@@ -23,6 +26,7 @@ const { errorHandler, notFoundHandler, validationErrorHandler } = require('./mid
 const port = process.env.PORT || 3001;
 
 const cors = require('cors');
+const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 
 // Importation des routes
@@ -44,23 +48,44 @@ const sequelize = require('./db_setup');
 
 // --- Middleware de configuration ---
 
+// En-têtes HTTP de sécurité (nosniff, anti-clickjacking, HSTS, etc.)
+app.use(helmet());
+
 // Parser le JSON
 app.use(express.json());
 
-// Middleware CORS
+// Middleware CORS. L'origine autorisée est configurable par environnement
+// (CORS_ORIGIN, séparée par des virgules) ; par défaut le frontend local.
+// Toutes les méthodes utilisées par l'API doivent être autorisées, sinon les
+// requêtes PUT/DELETE échouent au preflight CORS côté navigateur.
+const corsOrigin = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim())
+  : 'http://localhost:3000';
 app.use(cors({
-  origin: "http://localhost:3000", // Autorise le frontend
-  methods: ["GET", "POST"], // Autorise les méthodes GET et POST
-  allowedHeaders: ["Content-Type", "Authorization"] // Autorise ces headers
+  origin: corsOrigin,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 
-// Middleware de rate limiting (placé avant les routes)
+// Rate limiting global (placé avant les routes)
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,  // 15 minutes
-  max: 100,                  // Limiter chaque IP à 100 requêtes par fenêtre
-  message: 'Too many requests from this IP, please try again after 15 minutes',
+  max: 100,                  // 100 requêtes par IP et par fenêtre
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: 'Trop de requêtes depuis cette IP, réessayez dans 15 minutes.',
 });
 app.use(limiter);
+
+// Rate limiting strict sur la connexion (anti brute-force)
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,  // 15 minutes
+  max: 10,                   // 10 tentatives de connexion par IP et par fenêtre
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: 'Trop de tentatives de connexion, réessayez dans 15 minutes.',
+});
+app.use('/login', authLimiter);
 
 // --- Configuration du logger avec Morgan ---
 
