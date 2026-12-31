@@ -12,7 +12,9 @@ router.post("/login", asyncWrapper(async (req, res) => {
 
   const { username, password } = req.body;
 
-  const user = await Users.findOne({ where: { username: username } });
+  // Scope "withSecret" : indispensable pour lire le hash lors de la connexion,
+  // car le hash est exclu par défaut du modèle.
+  const user = await Users.scope('withSecret').findOne({ where: { username: username } });
 
   if (!user) {
     return res.status(405).json({ message: "Utilisateur non trouvé" });

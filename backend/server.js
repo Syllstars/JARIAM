@@ -7,6 +7,17 @@ const fs = require('fs');
 const path = require('path');
 require('dotenv').config();
 
+// --- Secret JWT obligatoire ---
+// En test, on génère un secret éphémère pour que la suite tourne sans .env.
+// Hors test, le serveur refuse de démarrer sans un secret d'au moins 32 caractères.
+if (process.env.NODE_ENV === 'test' && !process.env.JWT_SECRET) {
+  process.env.JWT_SECRET = require('crypto').randomBytes(32).toString('hex');
+}
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+  console.error('FATAL: JWT_SECRET manquant ou trop court (au moins 32 caractères requis).');
+  process.exit(1);
+}
+
 const { errorHandler, notFoundHandler, validationErrorHandler } = require('./middleware/errors');
 
 const port = process.env.PORT || 3001;
