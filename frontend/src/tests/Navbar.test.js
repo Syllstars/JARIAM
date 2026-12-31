@@ -6,5 +6,5 @@ import Navbar from '../components/Navbar';
 test('renders navbar with title and logout button', () => {
   render(<Navbar />);
   expect(screen.getByText(/JARIAM/i)).toBeInTheDocument();
-  expect(screen.getByText(/Logout/i)).toBeInTheDocument();
+  expect(screen.getByText(/Déconnexion/i)).toBeInTheDocument();
 });

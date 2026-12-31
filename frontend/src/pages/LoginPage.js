@@ -46,14 +46,14 @@ const LoginPage = () => {
   return (
     <div className="login-container">
       <div className="login-box">
-        <h2 className="login-title">Sign In</h2>
+        <h2 className="login-title">Connexion</h2>
         <form onSubmit={handleSubmit}>
           <label htmlFor="username" className="sr-only">Nom d'utilisateur</label>
           <input
             id="username"
             name="username"
             type="text"
-            placeholder="Username"
+            placeholder="Nom d'utilisateur"
             className="input-field"
             autoComplete="username"
             aria-label="Nom d'utilisateur"
@@ -65,7 +65,7 @@ const LoginPage = () => {
             id="password"
             name="password"
             type="password"
-            placeholder="Password"
+            placeholder="Mot de passe"
             className="input-field"
             autoComplete="current-password"
             aria-label="Mot de passe"
@@ -78,7 +78,7 @@ const LoginPage = () => {
             </p>
           )}
           <button type="submit" className="button" disabled={loading}>
-            {loading ? "Connexion…" : "Sign In"}
+            {loading ? "Connexion…" : "Se connecter"}
           </button>
         </form>
       </div>
