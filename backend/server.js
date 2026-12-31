@@ -123,23 +123,27 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 // --- Connexion à la base de données et démarrage du serveur ---
-sequelize.authenticate()
-  .then(() => {
-    console.log('Connection to the database has been established successfully.');
-    
-    // Synchronisation Sequelize pour assurer que la base est à jour
-    return sequelize.sync();
-  })
-  .then(() => {
-    console.log('Database synchronized successfully.');
-    if (process.env.NODE_ENV !== 'test') {
+// En environnement de test, on NE lance PAS cette chaîne : les tests gèrent
+// eux-mêmes le cycle de vie de la base (sync/seed/close). Sinon la connexion et
+// la synchronisation automatiques entrent en concurrence avec celles des tests
+// (double sync → « duplicate key pg_type », ou « getConnection after closed »).
+if (process.env.NODE_ENV !== 'test') {
+  sequelize.authenticate()
+    .then(() => {
+      console.log('Connection to the database has been established successfully.');
+
+      // Synchronisation Sequelize pour assurer que la base est à jour
+      return sequelize.sync();
+    })
+    .then(() => {
+      console.log('Database synchronized successfully.');
       app.listen(port, () => {
         console.log(`Server is running on port ${port}`);
       });
-    }
-  })
-  .catch(err => {
-    console.error('Unable to connect to the database:', err);
-  });
+    })
+    .catch(err => {
+      console.error('Unable to connect to the database:', err);
+    });
+}
 
 module.exports = app;
