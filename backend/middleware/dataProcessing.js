@@ -44,7 +44,7 @@ const filterDataByPermissions = (permissionField) => {
     }
 
     req.filteredData = data.filter((item) =>
-      userPermission.includes(item[permissionsField]));
+      userPermission.includes(item[permissionField]));
 
     next();
   };
@@ -55,7 +55,7 @@ const userSchema = Joi.object({
   username: Joi.string().min(3).max(30).required(),
   email: Joi.string().email().required(),
   password: Joi.string().min(8).required(),
-  role: Joi.string().valid('admin', 'user', 'manager').default('user'),
+  role: Joi.string().valid('Admin', 'Manager', 'Employee').default('Employee'),
 });
 
 // Schéma de validation pour la mise à jour d'un utilisateur
@@ -63,7 +63,7 @@ const userUpdateSchema = Joi.object({
   username: Joi.string().min(3).max(30).optional(),
   email: Joi.string().email().optional(),
   password: Joi.string().min(8).optional(),
-  role: Joi.string().valid('admin', 'user', 'manager').optional(),
+  role: Joi.string().valid('Admin', 'Manager', 'Employee').optional(),
 });
 
 // Fonction de validation pour un nouvel utilisateur

@@ -1,39 +1,23 @@
 // src/routes/logs.js
+//
+// NOTE: logService est un logger Winston (fichiers), pas un stockage interrogeable.
+// Il n'existe pas de modèle "Log" en base : ces routes CRUD n'ont aucun backing.
+// Pour consulter les journaux applicatifs persistés, utiliser /admin/audit.
+// Routes conservées mais désactivées proprement (501) plutôt que de planter (500).
+// Candidat à suppression (voir audit catégorie 4).
 
 const express = require('express');
 const router = express.Router();
-const { getLogs, getLogById, createLog, deleteLog } = require('../services/logService');
-const { hasRole } = require('../middleware/authentification');
-const { asyncWrapper } = require('../middleware/errors');
+const { auth, hasRole } = require('../middleware/authentification');
 
-// Route pour récupérer tous les logs
-router.get('/', hasRole('admin'), asyncWrapper(async (req, res) => {
-  const logs = await getLogs();
-  res.status(200).json(logs);
-}));
+const notImplemented = (req, res) =>
+  res.status(501).json({
+    message: "Route non implémentée. Utiliser /admin/audit pour les journaux persistés.",
+  });
 
-// Route pour récupérer un log spécifique par son ID
-router.get('/:id', hasRole('admin'), asyncWrapper(async (req, res) => {
-  const log = await getLogById(req.params.id);
-  if (!log) {
-    return res.status(404).json({ message: 'Log not found' });
-  }
-  res.status(200).json(log);
-}));
-
-// Route pour créer un nouveau log (accessible uniquement par un administrateur)
-router.post('/', hasRole('admin'), asyncWrapper(async (req, res) => {
-  const newLog = await createLog(req.body);
-  res.status(201).json(newLog);
-}));
-
-// Route pour supprimer un log (accessible uniquement par un administrateur)
-router.delete('/:id', hasRole('admin'), asyncWrapper(async (req, res) => {
-  const deletedLog = await deleteLog(req.params.id);
-  if (!deletedLog) {
-    return res.status(404).json({ message: 'Log not found to delete' });
-  }
-  res.status(200).json({ message: 'Log deleted successfully' });
-}));
+router.get('/', auth, hasRole('Admin'), notImplemented);
+router.get('/:id', auth, hasRole('Admin'), notImplemented);
+router.post('/', auth, hasRole('Admin'), notImplemented);
+router.delete('/:id', auth, hasRole('Admin'), notImplemented);
 
 module.exports = router;

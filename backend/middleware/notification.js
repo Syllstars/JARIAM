@@ -24,11 +24,9 @@ const sendNotification = (options) => {
       }
 
       // Envoie de la notification via le service
-      await notificationService.send({
-        userId,
-        type,
-        message,
-        data,
+      await notificationsService.sendNotification({
+        channel: 'email',
+        payload: { userId, type, message, data },
       });
       
       next();

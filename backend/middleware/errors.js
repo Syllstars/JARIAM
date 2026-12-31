@@ -34,6 +34,35 @@ class CustomError extends Error {
   }
 }
 
+// Erreurs applicatives typées (portent un status HTTP pour errorHandler)
+class ValidationError extends CustomError {
+  constructor(message, details = null) {
+    super(message, 400, 'VALIDATION_ERROR', details);
+    this.name = 'ValidationError';
+  }
+}
+
+class UnauthorizedError extends CustomError {
+  constructor(message = 'Non authentifié') {
+    super(message, 401, 'UNAUTHORIZED');
+    this.name = 'UnauthorizedError';
+  }
+}
+
+class ForbiddenError extends CustomError {
+  constructor(message = 'Accès refusé') {
+    super(message, 403, 'FORBIDDEN');
+    this.name = 'ForbiddenError';
+  }
+}
+
+class NotFoundError extends CustomError {
+  constructor(message = 'Ressource non trouvée') {
+    super(message, 404, 'NOT_FOUND');
+    this.name = 'NotFoundError';
+  }
+}
+
 // Middleware pour capturer les erreurs de validation
 const validationErrorHandler = (err, req, res, next) => {
   if (err.name == 'ValidationError') {
@@ -61,6 +90,10 @@ module.exports = {
   errorHandler,
   notFoundHandler,
   CustomError,
+  ValidationError,
+  UnauthorizedError,
+  ForbiddenError,
+  NotFoundError,
   validationErrorHandler,
   asyncWrapper,
 };
