@@ -125,3 +125,10 @@ body {
   }
 
   
+/* Message d'erreur de connexion */
+.login-error {
+  color: #ff6b6b;
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+  text-align: center;
+}

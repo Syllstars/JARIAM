@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
 
 import '../styles/dashboard.css';
 
 const Dashboard = () => {
+  const navigate = useNavigate();
   const [projects, setProjects] = useState([]);
   const [selectedProject, setSelectedProject] = useState(null);
   const [user, setUser] = useState(null);
@@ -136,7 +138,17 @@ const Dashboard = () => {
       <nav className="navbar">
         <h1 className="logo">JARIAM</h1>
         <div className="nav-links">
-          <button className="nav-button">Logout</button>
+          {user && <span className="nav-greeting">Bonjour {user.username}</span>}
+          <button
+            type="button"
+            className="nav-button"
+            onClick={() => {
+              localStorage.removeItem("token");
+              navigate("/");
+            }}
+          >
+            Logout
+          </button>
         </div>
       </nav>
 
