@@ -55,6 +55,8 @@ const userSchema = Joi.object({
   username: Joi.string().min(3).max(30).required(),
   email: Joi.string().email().required(),
   password: Joi.string().min(8).required(),
+  first_name: Joi.string().min(1).max(50).required(),
+  last_name: Joi.string().min(1).max(50).required(),
   role: Joi.string().valid('Admin', 'Manager', 'Employee').default('Employee'),
 });
 
@@ -63,6 +65,8 @@ const userUpdateSchema = Joi.object({
   username: Joi.string().min(3).max(30).optional(),
   email: Joi.string().email().optional(),
   password: Joi.string().min(8).optional(),
+  first_name: Joi.string().min(1).max(50).optional(),
+  last_name: Joi.string().min(1).max(50).optional(),
   role: Joi.string().valid('Admin', 'Manager', 'Employee').optional(),
 });
 

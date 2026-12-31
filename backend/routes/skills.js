@@ -16,7 +16,7 @@ router.get('/', auth, asyncWrapper(async (req, res) => {
 
 // 📌 Route pour créer une nouvelle compétence (Accès réservé aux admins)
 router.post('/', auth, hasRole('Admin'), asyncWrapper(async (req, res) => {
-    const { name } = req.body;
+    const { name, description, level, type } = req.body;
 
     // Vérifier si la compétence existe déjà
     const existingSkill = await Skill.findOne({ where: { name } });
@@ -24,8 +24,8 @@ router.post('/', auth, hasRole('Admin'), asyncWrapper(async (req, res) => {
         return res.status(400).json({ message: 'Skill already exists' });
     }
 
-    // Création de la nouvelle compétence
-    const newSkill = await Skill.create({ name });
+    // Création de la nouvelle compétence (description, level et type sont requis par le modèle)
+    const newSkill = await Skill.create({ name, description, level, type });
     res.status(201).json(newSkill);
 }));
 
@@ -124,16 +124,18 @@ router.get('/user/:id', auth, asyncWrapper(async (req, res) => {
 
 // 📌 Route pour mettre à jour une compétence (Accès réservé aux admins)
 router.put('/:id', auth, hasRole('Admin'), asyncWrapper(async (req, res) => {
-    const { name } = req.body;
     const skill = await Skill.findByPk(req.params.id);
 
     if (!skill) {
         return res.status(404).json({ message: 'Skill not found' });
     }
 
-    // Mise à jour de la compétence
-    skill.name = name || skill.name;
-    await skill.save();
+    // Mise à jour des champs fournis uniquement
+    const updates = {};
+    for (const f of ['name', 'description', 'level', 'type', 'is_active']) {
+        if (req.body[f] !== undefined) updates[f] = req.body[f];
+    }
+    await skill.update(updates);
     res.status(200).json(skill);
 }));
 

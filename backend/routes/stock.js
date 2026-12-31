@@ -14,16 +14,14 @@ router.get('/items', auth, hasRole('Admin', 'Manager'), asyncWrapper(async (req,
 
 // Route pour ajouter un nouvel article en stock
 router.post('/items', auth, hasRole('Admin'), asyncWrapper(async (req, res) => {
-  const { name, quantity, location } = req.body;
-  const newItem = await stockService.addStockItem({ name, quantity, location });
+  const newItem = await stockService.addStockItem(req.body);
   res.status(201).json(newItem);
 }));
 
 // Route pour mettre à jour les informations d'un article en stock
 router.put('/items/:id', auth, hasRole('Admin', 'Manager'), asyncWrapper(async (req, res) => {
   const { id } = req.params;
-  const { name, quantity, location } = req.body;
-  const updatedItem = await stockService.updateStockItem(id, { name, quantity, location });
+  const updatedItem = await stockService.updateStockItem(id, req.body);
   if (!updatedItem) {
     return res.status(404).json({ message: 'Stock item not found' });
   }
