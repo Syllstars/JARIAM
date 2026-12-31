@@ -16,6 +16,8 @@ describe("🔹 TESTS API LOGIN", () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
+        // La connexion lit désormais le hash via le scope "withSecret".
+        Users.scope = jest.fn(() => Users);
     });
 
     test("✔️ Connexion réussie avec un utilisateur valide", async () => {

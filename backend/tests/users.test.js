@@ -10,7 +10,8 @@ jest.mock("../middleware/authentification"); // Mock des middlewares d'authentif
 jest.mock("../models/user");
 
 jest.mock("../middleware/authentification", () => ({
-    auth: jest.fn((req, res, next) => next()), // Simule toujours un utilisateur connecté
+    // Simule un admin connecté (le middleware pose req.user)
+    auth: jest.fn((req, res, next) => { req.user = { id: 1, role: "Admin" }; next(); }),
     hasRole: jest.fn(() => (req, res, next) => next()), // Simule toujours un admin
 }));
 
@@ -25,6 +26,8 @@ describe("🔹 TESTS API USERS", () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
+        // selfOrAdmin relit l'utilisateur en base : on simule un admin.
+        Users.findByPk.mockResolvedValue({ id: 1, role: "Admin" });
     });
 
     // ✅ Test GET /users (Admin uniquement)

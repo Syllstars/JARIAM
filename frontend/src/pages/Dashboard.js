@@ -1,9 +1,20 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
 
 import '../styles/dashboard.css';
 
+// Libellés de statut en français (la clé CSS reste dérivée de la valeur brute)
+const STATUT_FR = {
+  'in progress': 'En cours',
+  'not started': 'À faire',
+  'completed': 'Terminé',
+  'on hold': 'En pause',
+};
+const statutLabel = (s) => STATUT_FR[String(s).toLowerCase()] ?? s;
+
 const Dashboard = () => {
+  const navigate = useNavigate();
   const [projects, setProjects] = useState([]);
   const [selectedProject, setSelectedProject] = useState(null);
   const [user, setUser] = useState(null);
@@ -136,7 +147,17 @@ const Dashboard = () => {
       <nav className="navbar">
         <h1 className="logo">JARIAM</h1>
         <div className="nav-links">
-          <button className="nav-button">Logout</button>
+          {user && <span className="nav-greeting">Bonjour {user.username}</span>}
+          <button
+            type="button"
+            className="nav-button"
+            onClick={() => {
+              localStorage.removeItem("token");
+              navigate("/");
+            }}
+          >
+            Déconnexion
+          </button>
         </div>
       </nav>
 
@@ -150,7 +171,7 @@ const Dashboard = () => {
             >
               <div className="project-header">
                 <span className="project-name">{project.name}</span>
-                <span className={`status ${project.status.replace(' ', '-')}`}>{project.status}</span>
+                <span className={`status ${project.status.replace(' ', '-')}`}>{statutLabel(project.status)}</span>
               </div>
               <div className="project-date">Fin prévue : {new Date(project.end_date).toLocaleDateString()}</div>
               <div className="project-description">{project.description}</div>
@@ -165,7 +186,7 @@ const Dashboard = () => {
               <p className="project-text">{selectedProject.description}</p>
               <p className="project-text"><strong>Début :</strong> {new Date(selectedProject.start_date).toLocaleDateString()}</p>
               <p className="project-text"><strong>Fin prévue :</strong> {new Date(selectedProject.end_date).toLocaleDateString()}</p>
-              <p className="project-text"><strong>Statut :</strong> <span className={`status ${selectedProject.status.replace(' ', '-')}`}>{selectedProject.status}</span></p>
+              <p className="project-text"><strong>Statut :</strong> <span className={`status ${selectedProject.status.replace(' ', '-')}`}>{statutLabel(selectedProject.status)}</span></p>
             </div>
             {/* 📌 Affichage des tâches */}
             <div className="task-list">
@@ -175,7 +196,7 @@ const Dashboard = () => {
                   <tbody>
                     {tasks[selectedProject.id].map(task => (
                       <tr key={task.id} className="task-item">
-                        <td className={`status ${task.status.replace(' ', '-')}`}>{task.status}</td>
+                        <td className={`status ${task.status.replace(' ', '-')}`}>{statutLabel(task.status)}</td>
                         <td>{task.title}</td>
                       </tr>
                     ))}

@@ -1,14 +1,22 @@
 // Gestionnaire d'erreurs pour les exceptions non capturées
 const errorHandler = (err, req, res, next) => {
-  console.error(`[Erreur] ${err.message}`);
+  const status = err.status || 500;
+  const isServerError = status >= 500;
 
-  // Structure de réponse standardisée pour les erreurs
-  res.status(err.status || 500).json({
+  // Journalisation complète côté serveur (stack pour les erreurs 5xx)
+  console.error(`[Erreur] ${isServerError ? err.stack || err.message : err.message}`);
+
+  // En production, ne pas divulguer les détails internes d'une erreur 5xx au client.
+  const hideDetails = isServerError && process.env.NODE_ENV === 'production';
+
+  res.status(status).json({
     success: false,
     error: {
-      message: err.message || 'Erreur interne du serveur.',
-      code: err.code || 'INTERNAL_SERVER_ERROR',
-      details: err.details || null,
+      message: hideDetails
+        ? 'Erreur interne du serveur.'
+        : err.message || 'Erreur interne du serveur.',
+      code: err.code || (isServerError ? 'INTERNAL_SERVER_ERROR' : 'ERROR'),
+      details: hideDetails ? null : err.details || null,
     },
   });
 };
@@ -31,6 +39,35 @@ class CustomError extends Error {
     this.status = status;
     this.code = code;
     this.details = details;
+  }
+}
+
+// Erreurs applicatives typées (portent un status HTTP pour errorHandler)
+class ValidationError extends CustomError {
+  constructor(message, details = null) {
+    super(message, 400, 'VALIDATION_ERROR', details);
+    this.name = 'ValidationError';
+  }
+}
+
+class UnauthorizedError extends CustomError {
+  constructor(message = 'Non authentifié') {
+    super(message, 401, 'UNAUTHORIZED');
+    this.name = 'UnauthorizedError';
+  }
+}
+
+class ForbiddenError extends CustomError {
+  constructor(message = 'Accès refusé') {
+    super(message, 403, 'FORBIDDEN');
+    this.name = 'ForbiddenError';
+  }
+}
+
+class NotFoundError extends CustomError {
+  constructor(message = 'Ressource non trouvée') {
+    super(message, 404, 'NOT_FOUND');
+    this.name = 'NotFoundError';
   }
 }
 
@@ -61,6 +98,10 @@ module.exports = {
   errorHandler,
   notFoundHandler,
   CustomError,
+  ValidationError,
+  UnauthorizedError,
+  ForbiddenError,
+  NotFoundError,
   validationErrorHandler,
   asyncWrapper,
 };

@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---- Jetons de design (thème sombre élégant) ---- */
+:root {
+  --brand: #6366f1;          /* indigo (accent) */
+  --brand-600: #818cf8;      /* indigo clair (anneau de focus) */
+  --brand-700: #8b5cf6;      /* violet (survol / fin de dégradé) */
+  --brand-tint: rgba(99, 102, 241, 0.18);
+  --brand-gradient: linear-gradient(90deg, #6366f1, #8b5cf6);
+  --glow: 0 8px 20px -6px rgba(99, 102, 241, 0.6);
+
+  --bg: #0b1120;
+  --surface: #111a2e;
+  --surface-2: #0e1627;
+  --text: #e2e8f0;
+  --text-muted: #94a3b8;
+  --border: #26314d;
+
+  --success: #22c55e;
+  --warning: #eab308;
+  --danger: #ef4444;
+  --info: #38bdf8;
+
+  --radius: 14px;
+  --radius-sm: 8px;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 20px 50px -20px rgba(0, 0, 0, 0.75);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Accessibilité : anneau de focus visible et cohérent */
+:focus-visible {
+  outline: 2px solid var(--brand-600);
+  outline-offset: 2px;
+}

@@ -12,7 +12,7 @@ const UserService = {
    */
   createUser: async (userData) => {
     try {
-      const { email, password, roles } = userData;
+      const { username, email, password, first_name, last_name, role } = userData;
 
       // Vérification des données
       if (!email || !password) {
@@ -25,18 +25,23 @@ const UserService = {
         throw new ValidationError('Email déjà utilisé');
       }
 
-      // Hachage du mot de passe
-      const hashedPassword = await SecurityService.hashPassword(password);
-
-      // Création de l'utilisateur
+      // Création de l'utilisateur. Le mot de passe en clair est passé dans
+      // hashed_password : le hook beforeCreate du modèle se charge du hachage
+      // (ne pas pré-hacher ici, sinon double hachage et connexion impossible).
       const newUser = await User.create({
+        username,
         email,
-        password: hashedPassword,
-        roles: roles || ['user'], // Rôle par défaut : 'user'
+        hashed_password: password,
+        first_name,
+        last_name,
+        role: role || 'Employee', // Rôle par défaut
       });
 
       LogService.info(`Utilisateur créé : ${newUser.email}`);
-      return newUser;
+      // Ne jamais renvoyer le hash du mot de passe (create() ignore le defaultScope).
+      const created = newUser.toJSON();
+      delete created.hashed_password;
+      return created;
     } catch (error) {
       LogService.error('Erreur lors de la création de l\'utilisateur', error);
       throw error;
@@ -85,9 +90,11 @@ const UserService = {
     try {
       const user = await UserService.getUserById(userId);
 
-      // Mise à jour des données
+      // Mise à jour des données : le mot de passe doit être écrit dans la
+      // colonne réelle `hashed_password`, sinon le changement est ignoré.
       if (updates.password) {
-        updates.password = await SecurityService.hashPassword(updates.password);
+        updates.hashed_password = await SecurityService.hashPassword(updates.password);
+        delete updates.password;
       }
       await user.update(updates);
 

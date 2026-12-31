@@ -12,7 +12,9 @@ router.post("/login", asyncWrapper(async (req, res) => {
 
   const { username, password } = req.body;
 
-  const user = await Users.findOne({ where: { username: username } });
+  // Scope "withSecret" : indispensable pour lire le hash lors de la connexion,
+  // car le hash est exclu par défaut du modèle.
+  const user = await Users.scope('withSecret').findOne({ where: { username: username } });
 
   if (!user) {
     return res.status(405).json({ message: "Utilisateur non trouvé" });
@@ -41,24 +43,11 @@ router.post('/logout', asyncWrapper(async (req, res) => {
 }));
 
 // Route pour rafraîchir le token
-router.post('/refresh', asyncWrapper(async (req, res) => {
-  try {
-    const { refreshToken: oldRefreshToken } = req.body;
-    
-    if (!oldRefreshToken) {
-      return res.status(400).json({ message: "Refresh token requis" });
-    }
-
-    if (typeof refreshToken !== "function") {
-      return res.status(500).json({ message: "Erreur interne: refreshToken non défini" });
-    }
-
-    const newTokens = await refreshToken(oldRefreshToken);
-    res.status(200).json({ accessToken: newTokens.accessToken, refreshToken: newTokens.refreshToken });
-  } catch (error) {
-    console.error("Erreur refreshToken :", error);
-    res.status(500).json({ message: "Erreur lors du rafraîchissement du token" });
-  }
-}));
+// NOTE: aucun mécanisme de refresh token n'est implémenté (login n'émet qu'un
+// access token). Route conservée mais désactivée proprement (501) plutôt que
+// de renvoyer un 500 trompeur. À implémenter en cat. 3 (cycle de vie des tokens).
+router.post('/refresh', (req, res) => {
+  res.status(501).json({ message: "Rafraîchissement de token non implémenté." });
+});
 
 module.exports = router;

@@ -8,9 +8,9 @@ window.location = { assign: jest.fn() };
 
 test('renders login form', () => {
   render(<LoginPage />);
-  expect(screen.getByPlaceholderText(/Username/i)).toBeInTheDocument();
-  expect(screen.getByPlaceholderText(/Password/i)).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /Sign In/i })).toBeInTheDocument();
+  expect(screen.getByPlaceholderText(/utilisateur/i)).toBeInTheDocument();
+  expect(screen.getByPlaceholderText(/Mot de passe/i)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Se connecter/i })).toBeInTheDocument();
 });
 
 test('handles form submission', () => {
@@ -22,9 +22,9 @@ test('handles form submission', () => {
   );
 
   render(<LoginPage />);
-  fireEvent.change(screen.getByPlaceholderText(/Username/i), { target: { value: 'user' } });
-  fireEvent.change(screen.getByPlaceholderText(/Password/i), { target: { value: 'password' } });
-  fireEvent.click(screen.getByRole('button', { name: /Sign In/i }));
+  fireEvent.change(screen.getByPlaceholderText(/utilisateur/i), { target: { value: 'user' } });
+  fireEvent.change(screen.getByPlaceholderText(/Mot de passe/i), { target: { value: 'password' } });
+  fireEvent.click(screen.getByRole('button', { name: /Se connecter/i }));
 
   expect(global.fetch).toHaveBeenCalledTimes(1);
 });

@@ -2,16 +2,31 @@
 const express = require('express');
 const app = express();
 
+// Ne pas divulguer la stack technique (en-tête X-Powered-By: Express)
+app.disable('x-powered-by');
+
 const morgan = require('morgan');
 const fs = require('fs');
 const path = require('path');
 require('dotenv').config();
+
+// --- Secret JWT obligatoire ---
+// En test, on génère un secret éphémère pour que la suite tourne sans .env.
+// Hors test, le serveur refuse de démarrer sans un secret d'au moins 32 caractères.
+if (process.env.NODE_ENV === 'test' && !process.env.JWT_SECRET) {
+  process.env.JWT_SECRET = require('crypto').randomBytes(32).toString('hex');
+}
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+  console.error('FATAL: JWT_SECRET manquant ou trop court (au moins 32 caractères requis).');
+  process.exit(1);
+}
 
 const { errorHandler, notFoundHandler, validationErrorHandler } = require('./middleware/errors');
 
 const port = process.env.PORT || 3001;
 
 const cors = require('cors');
+const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 
 // Importation des routes
@@ -33,23 +48,44 @@ const sequelize = require('./db_setup');
 
 // --- Middleware de configuration ---
 
+// En-têtes HTTP de sécurité (nosniff, anti-clickjacking, HSTS, etc.)
+app.use(helmet());
+
 // Parser le JSON
 app.use(express.json());
 
-// Middleware CORS
+// Middleware CORS. L'origine autorisée est configurable par environnement
+// (CORS_ORIGIN, séparée par des virgules) ; par défaut le frontend local.
+// Toutes les méthodes utilisées par l'API doivent être autorisées, sinon les
+// requêtes PUT/DELETE échouent au preflight CORS côté navigateur.
+const corsOrigin = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim())
+  : 'http://localhost:3000';
 app.use(cors({
-  origin: "http://localhost:3000", // Autorise le frontend
-  methods: ["GET", "POST"], // Autorise les méthodes GET et POST
-  allowedHeaders: ["Content-Type", "Authorization"] // Autorise ces headers
+  origin: corsOrigin,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 
-// Middleware de rate limiting (placé avant les routes)
+// Rate limiting global (placé avant les routes)
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,  // 15 minutes
-  max: 100,                  // Limiter chaque IP à 100 requêtes par fenêtre
-  message: 'Too many requests from this IP, please try again after 15 minutes',
+  max: 100,                  // 100 requêtes par IP et par fenêtre
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: 'Trop de requêtes depuis cette IP, réessayez dans 15 minutes.',
 });
 app.use(limiter);
+
+// Rate limiting strict sur la connexion (anti brute-force)
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,  // 15 minutes
+  max: 10,                   // 10 tentatives de connexion par IP et par fenêtre
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: 'Trop de tentatives de connexion, réessayez dans 15 minutes.',
+});
+app.use('/login', authLimiter);
 
 // --- Configuration du logger avec Morgan ---
 
@@ -87,23 +123,27 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 // --- Connexion à la base de données et démarrage du serveur ---
-sequelize.authenticate()
-  .then(() => {
-    console.log('Connection to the database has been established successfully.');
-    
-    // Synchronisation Sequelize pour assurer que la base est à jour
-    return sequelize.sync();
-  })
-  .then(() => {
-    console.log('Database synchronized successfully.');
-    if (process.env.NODE_ENV !== 'test') {
+// En environnement de test, on NE lance PAS cette chaîne : les tests gèrent
+// eux-mêmes le cycle de vie de la base (sync/seed/close). Sinon la connexion et
+// la synchronisation automatiques entrent en concurrence avec celles des tests
+// (double sync → « duplicate key pg_type », ou « getConnection after closed »).
+if (process.env.NODE_ENV !== 'test') {
+  sequelize.authenticate()
+    .then(() => {
+      console.log('Connection to the database has been established successfully.');
+
+      // Synchronisation Sequelize pour assurer que la base est à jour
+      return sequelize.sync();
+    })
+    .then(() => {
+      console.log('Database synchronized successfully.');
       app.listen(port, () => {
         console.log(`Server is running on port ${port}`);
       });
-    }
-  })
-  .catch(err => {
-    console.error('Unable to connect to the database:', err);
-  });
+    })
+    .catch(err => {
+      console.error('Unable to connect to the database:', err);
+    });
+}
 
 module.exports = app;

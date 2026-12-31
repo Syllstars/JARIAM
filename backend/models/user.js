@@ -53,6 +53,14 @@ const User = sequelize.define(
   {
     timestamps: false, // On gère `created_at` et `updated_at` manuellement
     tableName: "users",
+    // Par défaut, le hash du mot de passe n'est jamais renvoyé par une requête.
+    // Seule l'authentification le lit, via le scope "withSecret".
+    defaultScope: {
+      attributes: { exclude: ["hashed_password"] },
+    },
+    scopes: {
+      withSecret: { attributes: { include: ["hashed_password"] } },
+    },
   }
 );
 

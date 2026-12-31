@@ -1,59 +1,85 @@
 import React, { useState } from "react";
-import "../styles/styles.css"; // Assure-toi que le fichier CSS est bien importé
+import { useNavigate } from "react-router-dom";
+import "../styles/styles.css";
+
+// URL de l'API configurable par environnement (REACT_APP_API_URL).
+const API_URL = process.env.REACT_APP_API_URL || "http://localhost:3001";
 
 const LoginPage = () => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    setError("");
+    setLoading(true);
     try {
-      const response = await fetch("http://localhost:3001/login", {
+      const response = await fetch(`${API_URL}/login`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
       });
 
       if (!response.ok) {
-        throw new Error("Login failed");
+        // 405 = utilisateur inconnu, 406 = mot de passe incorrect, 429 = trop de tentatives
+        setError(
+          response.status === 429
+            ? "Trop de tentatives. Réessayez dans quelques minutes."
+            : "Identifiant ou mot de passe incorrect."
+        );
+        return;
       }
 
-      // Extraction de la réponse en JSON pour récupérer le token
       const data = await response.json();
-    
-      // Stockage du token dans le localStorage
-      localStorage.setItem('token', data.token);
-       
-      window.location.href = "/dashboard"; // Redirection après connexion réussie
-    } catch (error) {
-      console.error("Error during login:", error);
+      localStorage.setItem("token", data.token);
+      navigate("/dashboard");
+    } catch (err) {
+      setError("Impossible de contacter le serveur. Réessayez plus tard.");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <div className="login-container">
-
-      {/* Conteneur du formulaire */}
       <div className="login-box">
-        <h2 className="login-title">Sign In</h2>
+        <h2 className="login-title">Connexion</h2>
         <form onSubmit={handleSubmit}>
-          <input 
-            type="text" 
-            placeholder="Username" 
-            className="input-field" 
-            value={username} 
+          <label htmlFor="username" className="sr-only">Nom d'utilisateur</label>
+          <input
+            id="username"
+            name="username"
+            type="text"
+            placeholder="Nom d'utilisateur"
+            className="input-field"
+            autoComplete="username"
+            aria-label="Nom d'utilisateur"
+            value={username}
             onChange={(e) => setUsername(e.target.value)}
           />
-          <input 
-            type="password" 
-            placeholder="Password" 
-            className="input-field" 
-            value={password} 
+          <label htmlFor="password" className="sr-only">Mot de passe</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            placeholder="Mot de passe"
+            className="input-field"
+            autoComplete="current-password"
+            aria-label="Mot de passe"
+            value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          <button type="submit" className="button">Sign In</button>
+          {error && (
+            <p className="login-error" role="alert">
+              {error}
+            </p>
+          )}
+          <button type="submit" className="button" disabled={loading}>
+            {loading ? "Connexion…" : "Se connecter"}
+          </button>
         </form>
       </div>
     </div>
