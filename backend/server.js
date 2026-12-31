@@ -63,8 +63,9 @@ const corsOrigin = process.env.CORS_ORIGIN
   : 'http://localhost:3000';
 app.use(cors({
   origin: corsOrigin,
+  credentials: true, // nécessaire pour que le navigateur envoie le cookie de session
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token'],
 }));
 
 // Rate limiting global (placé avant les routes)
@@ -86,6 +87,11 @@ const authLimiter = rateLimit({
   message: 'Trop de tentatives de connexion, réessayez dans 15 minutes.',
 });
 app.use('/login', authLimiter);
+
+// Protection CSRF (double-submit) : n'agit que sur les requêtes authentifiées
+// par cookie de session (faille n°11). Placée avant les routes.
+const { csrfProtection } = require('./middleware/csrf');
+app.use(csrfProtection);
 
 // --- Configuration du logger avec Morgan ---
 

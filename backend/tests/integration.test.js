@@ -124,4 +124,38 @@ d('Intégration (base réelle)', () => {
       .send({ userId: admin.id })
       .expect(403);
   });
+
+  test('session par cookie HttpOnly + protection CSRF (faille n°11)', async () => {
+    const admin = await User.findOne({ where: { username: 'admin' } });
+
+    const login = await request(app).post('/login').send({ username: 'admin', password: 'Passw0rd!' });
+    expect(login.status).toBe(200);
+    expect(login.body.user).toMatchObject({ id: admin.id, username: 'admin', role: 'Admin' });
+
+    const setCookies = login.headers['set-cookie'] || [];
+    const tokenCookie = setCookies.find((c) => c.startsWith('token='));
+    const csrfCookie = setCookies.find((c) => c.startsWith('csrfToken='));
+    expect(tokenCookie).toMatch(/HttpOnly/i);   // jeton illisible par le JS (anti-XSS)
+    expect(csrfCookie).toBeDefined();
+    expect(csrfCookie).not.toMatch(/HttpOnly/i); // CSRF lisible côté client (double-submit)
+
+    const cookieHeader = setCookies.map((c) => c.split(';')[0]).join('; ');
+    const csrf = csrfCookie.split(';')[0].split('=')[1];
+    const projectBody = { name: 'Projet CSRF', description: 'd', start_date: '2027-03-01', end_date: '2027-04-01', budget: 500, priority: 'medium', status: 'in progress', manager_id: admin.id };
+
+    // Authentifié par cookie, une mutation SANS en-tête CSRF est refusée.
+    await request(app).post('/api/home/new').set('Cookie', cookieHeader).send(projectBody).expect(403);
+
+    // Avec l'en-tête CSRF correspondant, elle passe.
+    await request(app).post('/api/home/new').set('Cookie', cookieHeader).set('X-CSRF-Token', csrf).send(projectBody).expect(201);
+
+    // Les clients Bearer ne sont pas soumis au CSRF (aucun cookie ambiant).
+    await request(app).post('/api/home/new').set('Authorization', `Bearer ${adminToken}`).send({ ...projectBody, name: 'Projet Bearer' }).expect(201);
+
+    // Déconnexion : les cookies de session sont effacés.
+    const logout = await request(app).post('/logout').set('Cookie', cookieHeader).set('X-CSRF-Token', csrf);
+    expect(logout.status).toBe(200);
+    const cleared = logout.headers['set-cookie'] || [];
+    expect(cleared.some((c) => c.startsWith('token='))).toBe(true); // clearCookie renvoie un token= vide expiré
+  });
 });

@@ -6,6 +6,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const Users = require('../models/user'); // Utilisation du modèle Sequelize
 const { asyncWrapper } = require('../middleware/errors');
+const { issueCsrfToken, cookieBase } = require('../middleware/csrf');
 
 // Hash factice : on compare toujours un mot de passe à un hash, même quand le
 // pseudo n'existe pas, pour que le temps de réponse ne révèle pas son existence
@@ -47,8 +48,19 @@ router.post("/login", asyncWrapper(async (req, res) => {
     { expiresIn: TOKEN_TTL }
   );
 
+  // Session navigateur : le jeton part dans un cookie HttpOnly (illisible par le
+  // JavaScript, donc à l'abri d'un vol par XSS — faille n°11). Un cookie CSRF
+  // lisible accompagne la session (double-submit).
+  res.cookie('token', token, { ...cookieBase(), httpOnly: true, maxAge: TOKEN_TTL * 1000 });
+  issueCsrfToken(res);
 
-  res.status(200).json({ token });
+  // Le jeton reste aussi dans le corps pour les clients API/tests (le navigateur,
+  // lui, s'appuie sur le cookie). `user` permet au frontend de connaître l'identité
+  // sans lire le jeton.
+  res.status(200).json({
+    token,
+    user: { id: user.id, username: user.username, role: user.role },
+  });
 }));
 
 
@@ -58,6 +70,9 @@ router.post("/login", asyncWrapper(async (req, res) => {
 // la déconnexion, ajouter un `token_valid_after` par utilisateur (ou une liste
 // de révocation) vérifié dans le middleware auth.
 router.post('/logout', asyncWrapper(async (req, res) => {
+  // Suppression des cookies de session côté navigateur.
+  res.clearCookie('token', { ...cookieBase(), httpOnly: true });
+  res.clearCookie('csrfToken', { ...cookieBase(), httpOnly: false });
   res.status(200).json({ message: 'Successfully logged out' });
 }));
 
