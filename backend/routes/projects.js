@@ -3,6 +3,7 @@
 const express = require('express');
 const router = express.Router();
 const projectService = require('../services/projectService');
+const User = require('../models/user');
 
 const { auth, hasRole } = require('../middleware/authentification');
 const { asyncWrapper } = require('../middleware/errors');
@@ -13,8 +14,15 @@ const PROJECT_FIELDS = ['name', 'description', 'start_date', 'end_date', 'status
 const pickProjectFields = (body) =>
   Object.fromEntries(PROJECT_FIELDS.filter((f) => body[f] !== undefined).map((f) => [f, body[f]]));
 
-// Route pour récupérer tous les projets
-router.get('/', auth, asyncWrapper(async (req, res) => {
+// Le rôle est relu en base (jamais pris dans le token) pour décider d'un accès élargi.
+const isPrivileged = async (userId) => {
+  const u = await User.findByPk(userId);
+  return Boolean(u) && ['Admin', 'Manager'].includes(u.role);
+};
+
+// Route pour récupérer tous les projets (réservée aux Admin/Manager).
+// Un employé passe par /user-projects, qui ne renvoie que ses projets (faille n°9).
+router.get('/', auth, hasRole('Admin', 'Manager'), asyncWrapper(async (req, res) => {
   const projects = await projectService.getProjects();
   res.status(200).json(projects);
 }));
@@ -27,11 +35,16 @@ router.get('/user-projects', auth, asyncWrapper(async (req, res) => {
   res.status(200).json(projects);
 }));
 
-// Route pour récupérer tous les utilisateurs assignés aux projets d'un utilisateur donné
+// Route pour récupérer tous les utilisateurs assignés aux projets d'un utilisateur donné.
+// Un employé ne peut interroger que lui-même ; Admin/Manager peuvent interroger n'importe qui (faille n°9).
 router.get('/user-projects/:userId/users', auth, asyncWrapper(async (req, res) => {
-  const userId = req.params.userId;
+  const targetId = String(req.params.userId);
 
-  const projects = await projectService.getProjectsByUser(userId);
+  if (targetId !== String(req.user.id) && !(await isPrivileged(req.user.id))) {
+    return res.status(403).json({ message: "Accès interdit." });
+  }
+
+  const projects = await projectService.getProjectsByUser(targetId);
 
   if (!projects.length) {
     return res.status(404).json({ message: "Aucun projet trouvé pour cet utilisateur." });
@@ -62,6 +75,35 @@ router.post('/new', auth, hasRole('Admin', 'Manager'), asyncWrapper(async (req, 
   res.status(201).json(newProject);
 }));
 
+// Affecter manuellement un utilisateur à un projet (Admin ou Manager).
+router.post('/:id/assign', auth, hasRole('Admin', 'Manager'), asyncWrapper(async (req, res) => {
+  const { userId } = req.body;
+  if (!userId) {
+    return res.status(400).json({ message: "userId requis." });
+  }
+  const project = await projectService.getProjectById(req.params.id);
+  if (!project) {
+    return res.status(404).json({ message: "Projet introuvable." });
+  }
+  const user = await User.findByPk(userId);
+  if (!user) {
+    return res.status(404).json({ message: "Utilisateur introuvable." });
+  }
+  const created = await projectService.assignUserToProject(userId, req.params.id);
+  return res.status(created ? 201 : 200).json({
+    message: created ? "Utilisateur affecté au projet." : "Utilisateur déjà affecté à ce projet.",
+  });
+}));
+
+// Retirer l'affectation d'un utilisateur à un projet (Admin ou Manager).
+router.delete('/:id/assign/:userId', auth, hasRole('Admin', 'Manager'), asyncWrapper(async (req, res) => {
+  const removed = await projectService.unassignUserFromProject(req.params.userId, req.params.id);
+  if (!removed) {
+    return res.status(404).json({ message: "Affectation introuvable." });
+  }
+  res.status(200).json({ message: "Affectation retirée." });
+}));
+
 // Route pour mettre à jour un projet existant (Admin ou Manager)
 router.put('/:id', auth, hasRole('Admin', 'Manager'), asyncWrapper(async (req, res) => {
   const updatedProject = await projectService.updateProject(req.params.id, pickProjectFields(req.body));
@@ -80,11 +122,18 @@ router.delete('/:id', auth, hasRole('Admin', 'Manager'), asyncWrapper(async (req
   res.status(200).json({ message: 'Project deleted successfully' });
 }));
 
-// Route pour récupérer un projet spécifique par son ID
+// Route pour récupérer un projet spécifique par son ID.
+// Un employé ne peut lire qu'un projet auquel il est affecté (faille n°9).
 router.get('/:id', auth, asyncWrapper(async (req, res) => {
   const project = await projectService.getProjectById(req.params.id);
   if (!project) {
     return res.status(404).json({ message: 'Project not found' });
+  }
+  if (!(await isPrivileged(req.user.id))) {
+    const member = await projectService.isUserOnProject(req.user.id, req.params.id);
+    if (!member) {
+      return res.status(403).json({ message: "Accès interdit à ce projet." });
+    }
   }
   res.status(200).json(project);
 }));

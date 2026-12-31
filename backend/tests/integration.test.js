@@ -85,4 +85,43 @@ d('Intégration (base réelle)', () => {
       .send({ name: 'x', type: 'human', description: 'd', quantity: 1, unit: 'units', cost: 1 })
       .expect(403);
   });
+
+  test('affectation manuelle : un employé ne voit un projet qu\'une fois affecté (faille n°9)', async () => {
+    const admin = await User.findOne({ where: { username: 'admin' } });
+    const emp = await User.findOne({ where: { username: 'emp' } });
+
+    // L'admin crée un projet
+    const create = await request(app)
+      .post('/api/home/new')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'Projet X', description: 'desc', start_date: '2027-01-01', end_date: '2027-02-01', budget: 1000, priority: 'medium', status: 'in progress', manager_id: admin.id });
+    expect(create.status).toBe(201);
+    const projectId = create.body.id;
+
+    // La liste complète des projets est réservée aux Admin/Manager
+    await request(app).get('/api/home/').set('Authorization', `Bearer ${empToken}`).expect(403);
+
+    // Avant affectation : l'employé n'accède pas au projet
+    await request(app).get(`/api/home/${projectId}`).set('Authorization', `Bearer ${empToken}`).expect(403);
+
+    // L'admin affecte l'employé au projet
+    await request(app)
+      .post(`/api/home/${projectId}/assign`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ userId: emp.id })
+      .expect(201);
+
+    // Après affectation : l'employé accède au projet et le voit dans ses projets
+    await request(app).get(`/api/home/${projectId}`).set('Authorization', `Bearer ${empToken}`).expect(200);
+    const mine = await request(app).get('/api/home/user-projects').set('Authorization', `Bearer ${empToken}`);
+    expect(mine.status).toBe(200);
+    expect(mine.body.some((p) => p.id === projectId)).toBe(true);
+
+    // Un employé ne peut pas affecter quelqu'un
+    await request(app)
+      .post(`/api/home/${projectId}/assign`)
+      .set('Authorization', `Bearer ${empToken}`)
+      .send({ userId: admin.id })
+      .expect(403);
+  });
 });

@@ -53,6 +53,39 @@ class ProjectService {
     }
 
     /**
+     * Affecte un utilisateur à un projet (affectation manuelle).
+     * @returns {Promise<boolean>} - true si l'affectation a été créée, false si elle existait déjà.
+     */
+    static async assignUserToProject(userId, projectId) {
+        const [, created] = await Travaille_sur.findOrCreate({
+            where: { ID_Users: userId, Id_projects: projectId },
+        });
+        return created;
+    }
+
+    /**
+     * Retire l'affectation d'un utilisateur à un projet.
+     * @returns {Promise<boolean>} - true si une affectation a été supprimée.
+     */
+    static async unassignUserFromProject(userId, projectId) {
+        const count = await Travaille_sur.destroy({
+            where: { ID_Users: userId, Id_projects: projectId },
+        });
+        return count > 0;
+    }
+
+    /**
+     * Indique si un utilisateur est affecté à un projet.
+     * @returns {Promise<boolean>}
+     */
+    static async isUserOnProject(userId, projectId) {
+        const relation = await Travaille_sur.findOne({
+            where: { ID_Users: userId, Id_projects: projectId },
+        });
+        return Boolean(relation);
+    }
+
+    /**
      * Récupère tous les utilisateurs assignés à un projet donné.
      * @param {number} projectId - ID du projet.
      * @returns {Promise<Array<Object>>} - Liste des utilisateurs associés à ce projet.
