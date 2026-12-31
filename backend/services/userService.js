@@ -85,9 +85,11 @@ const UserService = {
     try {
       const user = await UserService.getUserById(userId);
 
-      // Mise à jour des données
+      // Mise à jour des données : le mot de passe doit être écrit dans la
+      // colonne réelle `hashed_password`, sinon le changement est ignoré.
       if (updates.password) {
-        updates.password = await SecurityService.hashPassword(updates.password);
+        updates.hashed_password = await SecurityService.hashPassword(updates.password);
+        delete updates.password;
       }
       await user.update(updates);
 

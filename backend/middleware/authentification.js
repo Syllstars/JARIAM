@@ -6,7 +6,6 @@ const auth = async (req, res, next) => {
   const authHeader = req.headers["authorization"];
 
   if (!authHeader) {
-    console.log("❌ Aucun token fourni !");
     return res.status(401).json({ error: "Accès refusé. Aucun token fourni." });
   }
 
@@ -20,21 +19,22 @@ const auth = async (req, res, next) => {
     // Vérification que l'utilisateur existe en base de données
     const user = await User.findByPk(decoded.id);
     if (!user) {
-      console.log("❌ Utilisateur introuvable en base :", decoded.id);
       return res.status(401).json({ error: "Utilisateur non authentifié." });
     }
 
     req.user = decoded;
     next();
   } catch (err) {
-    console.error("❌ Erreur de vérification du token :", err);
     return res.status(403).json({ error: "Token invalide ou expiré." });
   }
 };
 
 
-// Middleware de gestion des rôles
-const hasRole = (requireRole) => {
+// Middleware de gestion des rôles.
+// Accepte un ou plusieurs rôles : hasRole("Admin"), hasRole("Admin", "Manager")
+// ou hasRole(["Admin", "Manager"]). Le rôle est relu en base, jamais pris dans le token.
+const hasRole = (...roles) => {
+  const allowed = roles.flat();
   return async (req, res, next) => {
     try {
       if (!req.user) {
@@ -46,8 +46,7 @@ const hasRole = (requireRole) => {
         return res.status(404).json({ error: "Utilisateur non trouvé." });
       }
 
-      // Vérifier le rôle de l'utilisateur
-      if (user.role !== requireRole) {
+      if (!allowed.includes(user.role)) {
         return res.status(403).json({ error: "Accès interdit. Rôle insuffisant." });
       }
 
@@ -63,4 +62,3 @@ module.exports = {
   auth,
   hasRole,
 };
-

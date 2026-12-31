@@ -14,7 +14,7 @@ const ResourceService = {
   addResource: async (resourceData) => {
     const transaction = await sequelize.transaction();
     try {
-      const resource = await User.create(resourceData, { transaction });
+      const resource = await Resource.create(resourceData, { transaction });
       await transaction.commit();
       LogService.info(`Ressource ajoutée avec succès : ${resource.name}`);
       return resource;
@@ -33,7 +33,7 @@ const ResourceService = {
    */
   updateResource: async (resourceId, updateData) => {
     try {
-      const resource = await User.findByPk(resourceId);
+      const resource = await Resource.findByPk(resourceId);
       if (!resource) {
         throw new Error('Ressource introuvable');
       }
@@ -55,7 +55,7 @@ const ResourceService = {
   deleteResource: async (resourceId) => {
     const transaction = await sequelize.transaction();
     try {
-      const resource = await User.findByPk(resourceId);
+      const resource = await Resource.findByPk(resourceId);
       if (!resource) {
         throw new Error('Ressource introuvable');
       }
@@ -78,7 +78,7 @@ const ResourceService = {
    */
   toggleAvailability: async (resourceId, availability) => {
     try {
-      const resource = await User.findByPk(resourceId);
+      const resource = await Resource.findByPk(resourceId);
       if (!resource) {
         throw new Error('Ressource introuvable');
       }
@@ -100,7 +100,7 @@ const ResourceService = {
    */
   getAllResources: async () => {
     try {
-      const resources = await User.findAll();
+      const resources = await Resource.findAll();
       LogService.info('Liste des ressources récupérée avec succès');
       return resources;
     } catch (error) {
@@ -140,7 +140,7 @@ const ResourceService = {
    */
   hasSkill: async (resourceId, skill) => {
     try {
-      const resource = await User.findByPk(resourceId);
+      const resource = await Resource.findByPk(resourceId);
       if (!resource) {
         throw new Error('Ressource introuvable');
       }
