@@ -1,5 +1,10 @@
 const StockItem = require('../models/stockItem');
 
+// Champs modifiables d'un article en stock (évite le mass-assignment de l'id, etc.)
+const STOCK_FIELDS = ['name', 'description', 'quantity', 'unit', 'pricePerUnit', 'supplier', 'status', 'purchaseDate'];
+const pickStockFields = (src = {}) =>
+    Object.fromEntries(STOCK_FIELDS.filter((f) => src[f] !== undefined).map((f) => [f, src[f]]));
+
 /**
  * Récupérer tous les articles en stock
  */
@@ -10,23 +15,20 @@ const getAllStockItems = async () => {
 /**
  * Ajouter un nouvel article en stock
  */
-const addStockItem = async ({ name, quantity }) => {
-    return await StockItem.create({ name, quantity });
+const addStockItem = async (data) => {
+    return await StockItem.create(pickStockFields(data));
 };
 
 /**
  * Mettre à jour un article en stock
  */
-const updateStockItem = async (id, { name, quantity }) => {
+const updateStockItem = async (id, data) => {
     const stockItem = await StockItem.findByPk(id);
     if (!stockItem) {
         return null;
     }
-    
-    stockItem.name = name || stockItem.name;
-    stockItem.quantity = quantity !== undefined ? quantity : stockItem.quantity;
-    
-    await stockItem.save();
+
+    await stockItem.update(pickStockFields(data));
     return stockItem;
 };
 

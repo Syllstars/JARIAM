@@ -1,5 +1,5 @@
 // Importation des dépendances
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User= require('../models/user');
 const LogService = require('./logService');
@@ -100,7 +100,7 @@ const SecurityService = {
       }
 
       const hashedPassword = await SecurityService.hashPassword(newPassword);
-      await user.update({ password: hashedPassword });
+      await user.update({ hashed_password: hashedPassword });
       LogService.info(`Mot de passe mis à jour pour l'utilisateur : ${user.email}`);
     } catch (error) {
       LogService.error('Erreur lors de la mise à jour du mot de passe', error);

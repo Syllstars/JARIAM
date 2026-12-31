@@ -4,7 +4,7 @@
   * @return {boolean} - Retourne true si la valeur est une chaine non vide, sinon false
   */
 const isNonEmptyString = (value) => {
-  return typeof value === 'string' && value.trim().lenght > 0;
+  return typeof value === 'string' && value.trim().length > 0;
 };
 
 /**
@@ -14,7 +14,7 @@ const isNonEmptyString = (value) => {
   */
 const isValidEmail = (email) => {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return emailregex.test(email);
+  return emailRegex.test(email);
 };
 
 /**
