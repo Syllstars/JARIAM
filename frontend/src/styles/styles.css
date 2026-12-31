@@ -41,8 +41,8 @@
 }
 
 .nav-button {
-  background-color: var(--brand);
-  color: #fff;
+  background-color: rgba(255, 255, 255, 0.08);
+  color: var(--text);
   padding: 9px 18px;
   border-radius: var(--radius-sm);
   border: none;
@@ -53,7 +53,7 @@
 }
 
 .nav-button:hover {
-  background-color: var(--brand-700);
+  background-color: rgba(255, 255, 255, 0.16);
 }
 
 /* ---- Page de connexion ---- */
@@ -65,8 +65,8 @@
   width: 100%;
   padding: 24px;
   background:
-    radial-gradient(1200px 600px at 100% -10%, var(--brand-tint), transparent 60%),
-    linear-gradient(180deg, #f8fafc, var(--bg));
+    radial-gradient(900px 450px at 50% -10%, rgba(99, 102, 241, 0.22), transparent 60%),
+    var(--bg);
 }
 
 .login-box {
@@ -87,7 +87,7 @@
   font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--brand);
+  color: #ffffff;
   margin: 0 0 24px;
 }
 
@@ -117,18 +117,19 @@
 .button {
   width: 100%;
   padding: 12px 14px;
-  background-color: var(--brand);
+  background: var(--brand-gradient);
   color: #fff;
   border: none;
   border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: 15px;
   font-weight: 600;
-  transition: background-color 0.15s ease, transform 0.02s ease;
+  box-shadow: var(--glow);
+  transition: filter 0.15s ease, transform 0.02s ease;
 }
 
 .button:hover {
-  background-color: var(--brand-700);
+  filter: brightness(1.08);
 }
 
 .button:active {
@@ -142,9 +143,9 @@
 
 /* Message d'erreur de connexion */
 .login-error {
-  color: var(--danger);
-  background-color: #fef2f2;
-  border: 1px solid #fecaca;
+  color: #fca5a5;
+  background-color: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.35);
   border-radius: var(--radius-sm);
   padding: 10px 12px;
   margin: 0 0 14px;

@@ -5,9 +5,9 @@ module.exports = {
     extend: {
       colors: {
         brand: {
-          DEFAULT: '#171F69',
-          600: '#27318f',
-          700: '#0e1447',
+          DEFAULT: '#6366f1',
+          600: '#818cf8',
+          700: '#8b5cf6',
         },
       },
       fontFamily: {

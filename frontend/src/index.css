@@ -2,30 +2,32 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ---- Jetons de design (couleurs, rayons, ombres) ---- */
+/* ---- Jetons de design (thème sombre élégant) ---- */
 :root {
-  --brand: #171F69;
-  --brand-600: #27318f;
-  --brand-700: #0e1447;
-  --brand-tint: #eef0fb;
+  --brand: #6366f1;          /* indigo (accent) */
+  --brand-600: #818cf8;      /* indigo clair (anneau de focus) */
+  --brand-700: #8b5cf6;      /* violet (survol / fin de dégradé) */
+  --brand-tint: rgba(99, 102, 241, 0.18);
+  --brand-gradient: linear-gradient(90deg, #6366f1, #8b5cf6);
+  --glow: 0 8px 20px -6px rgba(99, 102, 241, 0.6);
 
-  --bg: #f1f5f9;
-  --surface: #ffffff;
-  --surface-2: #f8fafc;
-  --text: #0f172a;
-  --text-muted: #64748b;
-  --border: #e2e8f0;
+  --bg: #0b1120;
+  --surface: #111a2e;
+  --surface-2: #0e1627;
+  --text: #e2e8f0;
+  --text-muted: #94a3b8;
+  --border: #26314d;
 
-  --success: #16a34a;
-  --warning: #d97706;
-  --danger: #dc2626;
-  --info: #2563eb;
+  --success: #22c55e;
+  --warning: #eab308;
+  --danger: #ef4444;
+  --info: #38bdf8;
 
   --radius: 14px;
   --radius-sm: 8px;
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.1);
-  --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.1), 0 2px 4px -2px rgba(15, 23, 42, 0.1);
-  --shadow-lg: 0 18px 40px -12px rgba(15, 23, 42, 0.25);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 20px 50px -20px rgba(0, 0, 0, 0.75);
 }
 
 *,
