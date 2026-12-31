@@ -3,11 +3,11 @@ const winston = require('winston');
 // Configuration de Winston pour les logs
 const logger = winston.createLogger({
   level: 'info',                       // Niveau par défaut
+  // Format JSON : les retours à la ligne dans un champ sont échappés,
+  // ce qui empêche d'injecter de fausses lignes dans les logs (faille n°13).
   format: winston.format.combine(
     winston.format.timestamp(),
-    winston.format.printf(({ timestamp, level, message }) => {
-      return `[${timestamp}] ${level.toUpperCase()}: ${message}`;
-    })
+    winston.format.json()
   ),
   transports: [
     new winston.transports.Console({ level: 'info' }),                               // Logs sur la console

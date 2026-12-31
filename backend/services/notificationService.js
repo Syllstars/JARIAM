@@ -2,25 +2,38 @@
 const nodemailer = require('nodemailer');
 const LogService = require('./logService');
 
-// Configuration du transport pour les emails
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST || 'smtp.gmail.com',
-  port: process.env.SMTP_PORT || 465,
-  secure: process.env.EMAIL_SECURE === 'true', // true pour 465, false pour d'autres ports
-  auth: {
-    user: process.env.SMTP_USER || 'jariam.sup@gmail.com',
-    pass: process.env.SMTP_PASSWORD || 'jariam',
-  },
-});
+// Configuration du transport pour les emails.
+// Aucun identifiant par défaut : tout vient de l'environnement (faille n°5).
+// Si le SMTP n'est pas configuré, on ne crée pas de transporteur et on ne
+// tente aucune connexion au démarrage.
+const smtpConfigured = Boolean(
+  process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASSWORD
+);
 
-// Vérifie la configuration du transport au démarrage
-transporter.verify((error, success) => {
-  if (error) {
-    LogService.error('Erreur lors de la vérification du transporteur email', error);
-  } else {
-    LogService.info('Transporteur email configuré avec succès');
-  }
-});
+const transporter = smtpConfigured
+  ? nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: process.env.SMTP_PORT || 465,
+      secure: process.env.EMAIL_SECURE === 'true', // true pour 465, false pour d'autres ports
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASSWORD,
+      },
+    })
+  : null;
+
+// Vérifie la configuration du transport au démarrage (seulement si configuré)
+if (transporter) {
+  transporter.verify((error) => {
+    if (error) {
+      LogService.error('Erreur lors de la vérification du transporteur email', error);
+    } else {
+      LogService.info('Transporteur email configuré avec succès');
+    }
+  });
+} else {
+  LogService.info('SMTP non configuré : notifications email désactivées.');
+}
 
 // Service de notifications
 const NotificationService = {
@@ -33,6 +46,10 @@ const NotificationService = {
    * @returns {Promise<void>}
    */
   sendEmail: async (to, subject, text, html = null) => {
+    if (!transporter) {
+      LogService.warn('Tentative d\'envoi d\'email alors que le SMTP n\'est pas configuré.');
+      throw new Error('SMTP non configuré');
+    }
     try {
       const mailOptions = {
         from: process.env.EMAIL_FROM || '"JARIAM App" <no-reply@example.com>',

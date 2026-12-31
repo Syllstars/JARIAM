@@ -7,6 +7,14 @@ const jwt = require('jsonwebtoken');
 const Users = require('../models/user'); // Utilisation du modèle Sequelize
 const { asyncWrapper } = require('../middleware/errors');
 
+// Hash factice : on compare toujours un mot de passe à un hash, même quand le
+// pseudo n'existe pas, pour que le temps de réponse ne révèle pas son existence
+// (faille n°7, partie « timing »).
+const DUMMY_HASH = bcrypt.hashSync('indisponible', 10);
+
+// Durée de vie de l'access token : 24 h au lieu de 7 jours (faille n°8).
+const TOKEN_TTL = 24 * 60 * 60;
+
 
 router.post("/login", asyncWrapper(async (req, res) => {
 
@@ -16,20 +24,27 @@ router.post("/login", asyncWrapper(async (req, res) => {
   // car le hash est exclu par défaut du modèle.
   const user = await Users.scope('withSecret').findOne({ where: { username: username } });
 
-  if (!user) {
-    return res.status(405).json({ message: "Utilisateur non trouvé" });
+  // Comparaison systématique (même sans utilisateur) pour un temps constant.
+  const isMatch = await bcrypt.compare(
+    password || '',
+    user ? user.hashed_password : DUMMY_HASH
+  );
+
+  // Réponse 401 unique : ne distingue pas « pseudo inconnu » de
+  // « mot de passe incorrect », pour empêcher l'énumération des comptes (faille n°7).
+  if (!user || !isMatch) {
+    return res.status(401).json({ message: "Identifiants invalides" });
   }
-  
-  const isMatch = await bcrypt.compare(password, user.hashed_password);
-  
-  if (!isMatch) {
-    return res.status(406).json({ message: "Mot de passe incorrect" });
+
+  // Compte désactivé : refuser la connexion (faille n°8).
+  if (user.status === 'inactive') {
+    return res.status(403).json({ message: "Compte désactivé" });
   }
-  
+
   const token = jwt.sign(
     { id: user.id, username: user.username, role: user.role },
     process.env.JWT_SECRET,
-    { expiresIn: 604800 }
+    { expiresIn: TOKEN_TTL }
   );
 
 
@@ -37,7 +52,11 @@ router.post("/login", asyncWrapper(async (req, res) => {
 }));
 
 
-// Route pour se déconnecter
+// Route pour se déconnecter.
+// ponytail: révocation serveur non implémentée (JWT sans état). Le token reste
+// techniquement valable jusqu'à expiration (24 h). Pour une vraie révocation à
+// la déconnexion, ajouter un `token_valid_after` par utilisateur (ou une liste
+// de révocation) vérifié dans le middleware auth.
 router.post('/logout', asyncWrapper(async (req, res) => {
   res.status(200).json({ message: 'Successfully logged out' });
 }));

@@ -24,12 +24,14 @@ const LoginPage = () => {
       });
 
       if (!response.ok) {
-        // 405 = utilisateur inconnu, 406 = mot de passe incorrect, 429 = trop de tentatives
-        setError(
-          response.status === 429
-            ? "Trop de tentatives. Réessayez dans quelques minutes."
-            : "Identifiant ou mot de passe incorrect."
-        );
+        // 401 = identifiants invalides, 403 = compte désactivé, 429 = trop de tentatives
+        let message = "Identifiant ou mot de passe incorrect.";
+        if (response.status === 429) {
+          message = "Trop de tentatives. Réessayez dans quelques minutes.";
+        } else if (response.status === 403) {
+          message = "Ce compte est désactivé.";
+        }
+        setError(message);
         return;
       }
 

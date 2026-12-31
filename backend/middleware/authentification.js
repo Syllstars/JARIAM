@@ -22,6 +22,11 @@ const auth = async (req, res, next) => {
       return res.status(401).json({ error: "Utilisateur non authentifié." });
     }
 
+    // Un compte désactivé après l'émission du token ne doit plus être accepté (faille n°8).
+    if (user.status === 'inactive') {
+      return res.status(403).json({ error: "Compte désactivé." });
+    }
+
     req.user = decoded;
     next();
   } catch (err) {

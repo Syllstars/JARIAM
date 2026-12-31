@@ -47,8 +47,8 @@ describe("🔹 TESTS API LOGIN", () => {
             .send({ username: "unknown", password: "password123" })
             .set("Accept", "application/json");
 
-        expect(response.status).toBe(405);
-        expect(response.body).toEqual({ message: "Utilisateur non trouvé" });
+        expect(response.status).toBe(401);
+        expect(response.body).toEqual({ message: "Identifiants invalides" });
     });
 
     test("❌ Échec si le mot de passe est incorrect", async () => {
@@ -60,8 +60,8 @@ describe("🔹 TESTS API LOGIN", () => {
             .send({ username: "JARIAM", password: "wrongpassword" })
             .set("Accept", "application/json");
 
-        expect(response.status).toBe(406);
-        expect(response.body).toEqual({ message: "Mot de passe incorrect" });
+        expect(response.status).toBe(401);
+        expect(response.body).toEqual({ message: "Identifiants invalides" });
     });
 
     test("❌ Requête invalide sans username ou password", async () => {
@@ -70,7 +70,7 @@ describe("🔹 TESTS API LOGIN", () => {
             .send({ username: "JARIAM" }) // Mot de passe manquant
             .set("Accept", "application/json");
 
-        expect(response.status).toBe(406);
+        expect(response.status).toBe(401);
     });
 
     afterAll(async () => {
