@@ -41,7 +41,8 @@ JARIAM rassemble au même endroit les projets d'une organisation, leurs tâches,
 | Connexion par nom d'utilisateur et mot de passe | ✅ Disponible |
 | Tableau de bord : projets de l'utilisateur, statut et dates | ✅ Disponible |
 | Détail d'un projet : tâches, compétences requises, équipe | ✅ Disponible |
-| Création et modification des projets, tâches et compétences | 🚧 En cours |
+| Création et modification des projets et des tâches (Admin et Manager) | ✅ Disponible par l'API, pas encore dans l'interface |
+| Gestion des compétences | 🚧 En cours |
 | Gestion des utilisateurs et des rôles (Admin, Manager, Employee) | 🚧 En cours |
 | Gestion des stocks et des ressources matérielles | 🚧 En cours |
 | Notifications et journal d'audit | 🚧 En cours |
@@ -92,7 +93,13 @@ cd backend
 npm install
 ```
 
-Créez le fichier `backend/.env` décrit dans la section [Configuration](#configuration), puis démarrez le serveur :
+Créez votre fichier de configuration à partir du modèle :
+
+```bash
+cp .env.example .env
+```
+
+Renseignez au moins `DB_PASSWORD` et `JWT_SECRET` dans `backend/.env` (voir [Configuration](#configuration)), puis démarrez le serveur :
 
 ```bash
 npm run dev
@@ -142,30 +149,12 @@ Ouvrez <http://localhost:3000> et connectez-vous. Le tableau de bord reste vide 
 
 ## Configuration
 
-Contenu de `backend/.env` :
-
-```env
-# Base de données
-DB_HOST=localhost
-DB_USER=postgres
-DB_PASSWORD=votre-mot-de-passe-postgres
-DB_NAME=jariam_db
-
-# Signature des jetons de connexion
-JWT_SECRET=votre-secret
-
-# Envoi d'e-mails
-SMTP_HOST=smtp.example.com
-SMTP_PORT=465
-SMTP_USER=votre-adresse
-SMTP_PASSWORD=votre-mot-de-passe-smtp
-EMAIL_SECURE=true
-```
+Le serveur lit sa configuration dans `backend/.env`. Le modèle [`backend/.env.example`](backend/.env.example) contient toutes les variables courantes.
 
 | Variable | Obligatoire | Rôle |
 | --- | --- | --- |
 | `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Oui | Connexion à PostgreSQL |
-| `JWT_SECRET` | Oui | Secret long et aléatoire qui signe les jetons de connexion |
+| `JWT_SECRET` | Oui | Secret aléatoire d'au moins 32 caractères qui signe les jetons de connexion. Sans lui, le serveur refuse de démarrer. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | Pour les e-mails | Compte utilisé pour l'envoi |
 | `EMAIL_SECURE` | Pour les e-mails | `true` avec le port 465, `false` avec les autres ports |
 | `EMAIL_FROM` | Non | Expéditeur affiché dans les e-mails |
@@ -191,7 +180,7 @@ npm test -- --forceExit
 npm test
 ```
 
-Les tests du serveur ont besoin de `JWT_SECRET` dans `backend/.env`. Ils simulent la base de données.
+Les tests du serveur simulent la base de données : PostgreSQL n'est pas nécessaire pour les lancer.
 
 ## Structure du projet
 
@@ -224,8 +213,8 @@ Le serveur répond sur `http://localhost:3001`. `POST /login` renvoie un jeton v
 | Chemin | Contenu | État |
 | --- | --- | --- |
 | `/login` | Connexion | ✅ |
-| `/api/home` | Projets et équipes | ✅ Lecture |
-| `/api/tasks` | Tâches | ✅ Lecture |
+| `/api/home` | Projets et équipes | ✅ |
+| `/api/tasks` | Tâches | ✅ |
 | `/api/skill` | Compétences | ✅ Lecture |
 | `/api/users` | Utilisateurs | 🚧 |
 | `/api/ressources` | Ressources | 🚧 |
