@@ -41,21 +41,24 @@ JARIAM rassemble au même endroit les projets d'une organisation, leurs tâches,
 | Connexion par nom d'utilisateur et mot de passe | ✅ Disponible |
 | Tableau de bord : projets de l'utilisateur, statut et dates | ✅ Disponible |
 | Détail d'un projet : tâches, compétences requises, équipe | ✅ Disponible |
-| Création et modification des projets et des tâches (Admin et Manager) | ✅ Disponible par l'API, pas encore dans l'interface |
-| Gestion des compétences | 🚧 En cours |
-| Gestion des utilisateurs et des rôles (Admin, Manager, Employee) | 🚧 En cours |
-| Gestion des stocks et des ressources matérielles | 🚧 En cours |
-| Notifications et journal d'audit | 🚧 En cours |
+| Interface en français, pages protégées par la connexion | ✅ Disponible |
+| Création et modification des projets et des tâches (Admin et Manager) | 🔌 Par l'API |
+| Gestion des utilisateurs, avec les rôles Admin, Manager et Employee | 🔌 Par l'API |
+| Gestion des compétences, des stocks et des ressources matérielles | 🔌 Par l'API |
+| Notifications | 🔌 Par l'API |
+| Journal d'audit | 🚧 En cours |
+| Pages Profil et Paramètres | 🚧 En cours |
+| Affectation d'une personne à un projet | 🚧 En cours |
 | Alertes de réapprovisionnement | 📅 Prévu |
 | Attribution automatique des personnes selon leurs compétences et leur disponibilité | 📅 Prévu |
 
-« En cours » signifie qu'une partie du code existe, mais que la fonctionnalité n'est pas encore utilisable de bout en bout.
+« Par l'API » signifie que le serveur sait le faire, mais qu'il n'y a pas encore d'écran. « En cours » signifie qu'une partie du code existe, mais que la fonctionnalité n'est pas encore utilisable.
 
 ## Technologies
 
 | Partie | Outils |
 | --- | --- |
-| Interface | React 19, React Router 7, Create React App |
+| Interface | React 19, React Router 7, Tailwind CSS 3, Create React App |
 | Serveur | Node.js, Express 4, JSON Web Token |
 | Base de données | PostgreSQL, Sequelize 6 |
 | E-mails | Nodemailer |
@@ -90,7 +93,7 @@ Les tables sont créées automatiquement au premier démarrage du serveur.
 
 ```bash
 cd backend
-npm install
+npm ci
 ```
 
 Créez votre fichier de configuration à partir du modèle :
@@ -132,20 +135,46 @@ Depuis la racine du dépôt :
 
 ```bash
 cd frontend
-npm install
-```
-
-Créez le fichier `frontend/.env` avec cette ligne. Sans elle, la compilation échoue sur l'erreur ESLint `"jest/globals" is unknown` :
-
-```env
-DISABLE_ESLINT_PLUGIN=true
-```
-
-```bash
+npm ci
 npm start
 ```
 
 Ouvrez <http://localhost:3000> et connectez-vous. Le tableau de bord reste vide tant qu'aucun projet n'est rattaché à votre compte.
+
+### 6. Ajouter un projet d'exemple (facultatif)
+
+Comme à l'étape 4, lancez `node` depuis le dossier `backend` et collez ce code. Il crée un projet et une tâche pour le compte `admin` :
+
+```js
+const Compte = require('./models/user');
+const Projet = require('./models/project');
+const Tache = require('./models/tasks');
+const Equipe = require('./models/Travaille_sur');
+
+(async () => {
+  const { id } = await Compte.findOne({ where: { username: 'admin' } });
+  const projet = await Projet.create({
+    name: 'Projet de démonstration',
+    description: 'Un premier projet pour découvrir JARIAM.',
+    start_date: '2027-01-04',
+    end_date: '2027-03-31',
+    status: 'in progress',
+    budget: 1000,
+    manager_id: id,
+  });
+  await Equipe.create({ ID_Users: id, Id_projects: projet.id });
+  await Tache.create({
+    title: 'Découvrir le tableau de bord',
+    description: 'Ouvrir le projet et consulter ses détails.',
+    due_date: '2027-01-15',
+    project_id: projet.id,
+    assigned_to: id,
+  });
+  console.log('Projet créé');
+})().catch(console.error);
+```
+
+Rechargez la page pour voir le projet.
 
 ## Configuration
 
@@ -157,6 +186,7 @@ Le serveur lit sa configuration dans `backend/.env`. Le modèle [`backend/.env.e
 | `JWT_SECRET` | Oui | Secret aléatoire d'au moins 32 caractères qui signe les jetons de connexion. Sans lui, le serveur refuse de démarrer. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | Pour les e-mails | Compte utilisé pour l'envoi |
 | `EMAIL_SECURE` | Pour les e-mails | `true` avec le port 465, `false` avec les autres ports |
+| `CORS_ORIGIN` | Non | Adresses autorisées à appeler l'API, séparées par des virgules. `http://localhost:3000` par défaut. |
 | `EMAIL_FROM` | Non | Expéditeur affiché dans les e-mails |
 | `PORT` | Non | Port du serveur, `3001` par défaut. L'interface appelle toujours le port 3001. |
 
@@ -174,19 +204,23 @@ Les fichiers `.env` sont ignorés par Git. Ne les publiez jamais : ils contienne
 
 ```bash
 # Serveur, depuis backend/
-npm test -- --forceExit
+npm test
 
 # Interface, depuis frontend/
 npm test
 ```
 
-Les tests du serveur simulent la base de données : PostgreSQL n'est pas nécessaire pour les lancer.
+Par défaut, les tests du serveur simulent la base de données. Les tests d'intégration, qui utilisent une vraie base PostgreSQL, ne se lancent qu'avec `RUN_DB_TESTS=1`.
+
+> [!CAUTION]
+> Les tests d'intégration suppriment tous les comptes de la base indiquée par `DB_NAME`. Utilisez une base réservée aux tests.
 
 ## Structure du projet
 
 ```text
 JARIAM/
 ├── backend/
+│   ├── .env.example     # Modèle de configuration
 │   ├── middleware/      # Authentification, validation, erreurs
 │   ├── models/          # Modèles Sequelize
 │   ├── routes/          # Routes de l'API
@@ -210,18 +244,17 @@ JARIAM/
 
 Le serveur répond sur `http://localhost:3001`. `POST /login` renvoie un jeton valable 7 jours, à transmettre ensuite dans l'en-tête `Authorization: Bearer <jeton>`.
 
-| Chemin | Contenu | État |
+| Chemin | Contenu | Accès |
 | --- | --- | --- |
-| `/login` | Connexion | ✅ |
-| `/api/home` | Projets et équipes | ✅ |
-| `/api/tasks` | Tâches | ✅ |
-| `/api/skill` | Compétences | ✅ Lecture |
-| `/api/users` | Utilisateurs | 🚧 |
-| `/api/ressources` | Ressources | 🚧 |
-| `/api/stock` | Stocks | 🚧 |
-| `/notifications` | Notifications | 🚧 |
-| `/admin` | Audit, journaux, sécurité | 🚧 |
-
+| `/login` | Connexion | Public, 10 essais par quart d'heure |
+| `/api/home` | Projets et équipes | Lecture : connecté. Écriture : Admin, Manager |
+| `/api/tasks` | Tâches | Lecture : connecté. Écriture : Admin, Manager. Suppression : Admin |
+| `/api/skill` | Compétences | Lecture : connecté. Écriture : Admin |
+| `/api/users` | Utilisateurs | Son propre compte, ou tous pour un Admin |
+| `/api/stock/items` | Stocks | Admin, Manager. Ajout et suppression : Admin |
+| `/api/ressources` | Ressources | Lecture : connecté. Écriture : Admin, Manager |
+| `/notifications` | Notifications | Lecture : connecté. Écriture : Admin |
+| `/admin/audit` | Journal d'audit, lecture seule pour l'instant | Admin |
 ## Feuille de route
 
 - **v1.0** : socle de l'application, avec les utilisateurs, les projets, le serveur et l'interface
