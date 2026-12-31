@@ -43,12 +43,12 @@ JARIAM rassemble au même endroit les projets d'une organisation, leurs tâches,
 | Détail d'un projet : tâches, compétences requises, équipe | ✅ Disponible |
 | Interface en français, pages protégées par la connexion | ✅ Disponible |
 | Création et modification des projets et des tâches (Admin et Manager) | 🔌 Par l'API |
+| Affectation d'une personne à un projet (Admin et Manager) | 🔌 Par l'API |
 | Gestion des utilisateurs, avec les rôles Admin, Manager et Employee | 🔌 Par l'API |
 | Gestion des compétences, des stocks et des ressources matérielles | 🔌 Par l'API |
 | Notifications | 🔌 Par l'API |
 | Journal d'audit | 🚧 En cours |
 | Pages Profil et Paramètres | 🚧 En cours |
-| Affectation d'une personne à un projet | 🚧 En cours |
 | Alertes de réapprovisionnement | 📅 Prévu |
 | Attribution automatique des personnes selon leurs compétences et leur disponibilité | 📅 Prévu |
 
@@ -176,6 +176,8 @@ const Equipe = require('./models/Travaille_sur');
 
 Rechargez la page pour voir le projet.
 
+Pour rattacher une autre personne à un projet, envoyez `{"userId": 2}` à `POST /api/home/<id du projet>/assign` avec un compte Admin ou Manager.
+
 ## Configuration
 
 Le serveur lit sa configuration dans `backend/.env`. Le modèle [`backend/.env.example`](backend/.env.example) contient toutes les variables courantes.
@@ -196,7 +198,7 @@ Pour générer un `JWT_SECRET` :
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
-Sans configuration SMTP valide, le serveur affiche une erreur d'e-mail au démarrage mais fonctionne normalement.
+Sans `SMTP_HOST`, `SMTP_USER` et `SMTP_PASSWORD`, l'envoi d'e-mails est désactivé et le reste fonctionne normalement.
 
 Les fichiers `.env` sont ignorés par Git. Ne les publiez jamais : ils contiennent vos mots de passe.
 
@@ -242,12 +244,12 @@ JARIAM/
 
 ## API
 
-Le serveur répond sur `http://localhost:3001`. `POST /login` renvoie un jeton valable 7 jours, à transmettre ensuite dans l'en-tête `Authorization: Bearer <jeton>`.
+Le serveur répond sur `http://localhost:3001`. `POST /login` renvoie un jeton valable 24 heures, à transmettre ensuite dans l'en-tête `Authorization: Bearer <jeton>`.
 
 | Chemin | Contenu | Accès |
 | --- | --- | --- |
 | `/login` | Connexion | Public, 10 essais par quart d'heure |
-| `/api/home` | Projets et équipes | Lecture : connecté. Écriture : Admin, Manager |
+| `/api/home` | Projets et équipes | Lecture : ses propres projets, ou tous pour un Admin ou un Manager. Écriture : Admin, Manager |
 | `/api/tasks` | Tâches | Lecture : connecté. Écriture : Admin, Manager. Suppression : Admin |
 | `/api/skill` | Compétences | Lecture : connecté. Écriture : Admin |
 | `/api/users` | Utilisateurs | Son propre compte, ou tous pour un Admin |
