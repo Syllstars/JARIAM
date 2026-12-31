@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from "react-router-dom";
-import { jwtDecode } from "jwt-decode";
+import { apiFetch } from "../api";
 
 import '../styles/dashboard.css';
 
@@ -23,29 +23,23 @@ const Dashboard = () => {
   const [projectUsers, setProjectUsers] = useState({});
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-
-    if (!token) {
-      console.error("Aucun token trouvé !");
+    const stored = localStorage.getItem("user");
+    if (!stored) {
+      console.error("Aucune session trouvée !");
       return;
     }
 
     let userId;
     try {
-      const decodedToken = jwtDecode(token);
-      userId = decodedToken.id;
+      userId = JSON.parse(stored).id;
     } catch (error) {
-      console.error("Erreur lors du décodage du token :", error);
+      console.error("Session invalide :", error);
       return;
     }
-    // Récupérer les projets de l'utilisateur connecté : http://localhost:3001/api/home/user-projects
+    // Récupérer les projets de l'utilisateur connecté
     const fetchProjects = async () => {
       try {
-        const response = await fetch('http://localhost:3001/api/home/user-projects', {
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token')}`
-          }
-        });
+        const response = await apiFetch('/api/home/user-projects');
         if (!response.ok) throw new Error('Erreur lors de la récupération des projets');
         const data = await response.json();
         setProjects(data);
@@ -54,14 +48,10 @@ const Dashboard = () => {
       }
     };
 
-    // Récupérer les infos de l'utilisateur : http://localhost:3001/api/users
+    // Récupérer les infos de l'utilisateur
     const fetchUser = async () => {
       try {
-        const response = await fetch(`http://localhost:3001/api/users/${userId}`, {
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token')}`
-          }
-        });
+        const response = await apiFetch(`/api/users/${userId}`);
         if (!response.ok) throw new Error('Erreur lors de la récupération de l\'utilisateur');
         const data = await response.json();
         setUser(data);
@@ -70,12 +60,10 @@ const Dashboard = () => {
       }
     };
 
-    // 📌 Récupérer les tâches de l'utilisateur regroupées par projet : http://localhost:3001/api/tasks/user/${userId}
+    // 📌 Récupérer les tâches de l'utilisateur regroupées par projet
     const fetchTasks = async () => {
       try {
-        const response = await fetch(`http://localhost:3001/api/tasks/user/${userId}`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
+        const response = await apiFetch(`/api/tasks/user/${userId}`);
         if (!response.ok) throw new Error("Erreur lors de la récupération des tâches");
         const data = await response.json();
 
@@ -92,12 +80,10 @@ const Dashboard = () => {
     };
 
 
-    // 📌 Récupérer les compétences requises pour chaque projet : http://localhost:3001/api/skill/user/${userId}
+    // 📌 Récupérer les compétences requises pour chaque projet
     const fetchSkills = async () => {
       try {
-        const response = await fetch(`http://localhost:3001/api/skill/user/${userId}`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
+        const response = await apiFetch(`/api/skill/user/${userId}`);
 
         if (!response.ok) throw new Error("Erreur lors de la récupération des compétences");
 
@@ -112,12 +98,10 @@ const Dashboard = () => {
     };
 
 
-    // 📌 Récupérer les utilisateurs travaillant sur chaque projet : http://localhost:3001/api/home/user-projects/${userId}/users
+    // 📌 Récupérer les utilisateurs travaillant sur chaque projet
     const fetchProjectUsers = async () => {
       try {
-        const response = await fetch(`http://localhost:3001/api/home/user-projects/${userId}/users`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
+        const response = await apiFetch(`/api/home/user-projects/${userId}/users`);
         if (!response.ok) throw new Error("Erreur lors de la récupération des utilisateurs");
         const data = await response.json();
 
@@ -151,8 +135,9 @@ const Dashboard = () => {
           <button
             type="button"
             className="nav-button"
-            onClick={() => {
-              localStorage.removeItem("token");
+            onClick={async () => {
+              try { await apiFetch("/logout", { method: "POST" }); } catch (e) { /* on déconnecte quand même */ }
+              localStorage.removeItem("user");
               navigate("/");
             }}
           >

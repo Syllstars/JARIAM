@@ -1,9 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { apiFetch } from "../api";
 import "../styles/styles.css";
-
-// URL de l'API configurable par environnement (REACT_APP_API_URL).
-const API_URL = process.env.REACT_APP_API_URL || "http://localhost:3001";
 
 const LoginPage = () => {
   const [username, setUsername] = useState("");
@@ -17,7 +15,7 @@ const LoginPage = () => {
     setError("");
     setLoading(true);
     try {
-      const response = await fetch(`${API_URL}/login`, {
+      const response = await apiFetch("/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
@@ -36,7 +34,9 @@ const LoginPage = () => {
       }
 
       const data = await response.json();
-      localStorage.setItem("token", data.token);
+      // Le jeton reste dans le cookie HttpOnly ; on ne garde en localStorage que
+      // l'identité (non secrète) pour afficher l'utilisateur et protéger les routes.
+      localStorage.setItem("user", JSON.stringify(data.user));
       navigate("/dashboard");
     } catch (err) {
       setError("Impossible de contacter le serveur. Réessayez plus tard.");

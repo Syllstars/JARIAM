@@ -1,18 +1,20 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/user");
+const { parseCookies } = require("./csrf");
 
-// Middleware d'authentification
+// Middleware d'authentification.
+// Le token est lu dans le cookie HttpOnly `token` (navigateur) ou, à défaut,
+// dans l'en-tête Authorization: Bearer (clients API, tests).
 const auth = async (req, res, next) => {
   const authHeader = req.headers["authorization"];
+  const cookies = parseCookies(req);
+  const token = (authHeader ? authHeader.replace("Bearer ", "").trim() : "") || cookies.token;
 
-  if (!authHeader) {
+  if (!token) {
     return res.status(401).json({ error: "Accès refusé. Aucun token fourni." });
   }
 
   try {
-    // Extraction du token (en enlevant "Bearer ")
-    const token = authHeader.replace("Bearer ", "").trim();
-
     // Vérification du token
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 

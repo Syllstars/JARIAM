@@ -1,22 +1,12 @@
 import React from "react";
 import { Navigate } from "react-router-dom";
-import { jwtDecode } from "jwt-decode";
 
-// Un jeton est valide s'il existe et n'est pas expiré.
-const isAuthenticated = () => {
-  const token = localStorage.getItem("token");
-  if (!token) return false;
-  try {
-    const { exp } = jwtDecode(token);
-    return !exp || exp * 1000 > Date.now();
-  } catch {
-    return false;
-  }
-};
-
-// Protège une route : redirige vers la connexion si non authentifié.
+// Le jeton est désormais dans un cookie HttpOnly, illisible côté JS : on ne peut
+// plus vérifier son expiration ici. On s'appuie sur la présence de l'identité
+// stockée à la connexion ; un jeton expiré est détecté par le 401 de l'API
+// (voir apiFetch), qui renvoie alors vers la connexion.
 const PrivateRoute = ({ children }) => {
-  return isAuthenticated() ? children : <Navigate to="/" replace />;
+  return localStorage.getItem("user") ? children : <Navigate to="/" replace />;
 };
 
 export default PrivateRoute;
